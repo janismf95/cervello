@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Neural Core V26.9.15 - FULL OPERATIONAL</title>
+    <style>
+        body { margin: 0; background: #000103; color: #00ffcc; font-family: 'Courier New', monospace; overflow: hidden; }
+        canvas { display: block; }
+        #ui { position: absolute; top: 15px; left: 15px; background: rgba(0, 5, 10, 0.9); padding: 15px; border: 1px solid #00ffcc; z-index: 100; width: 260px; box-shadow: 0 0 15px rgba(0, 255, 204, 0.2); }
+        #lab-panel { position: absolute; top: 15px; right: 15px; background: rgba(10, 0, 5, 0.9); padding: 15px; border: 1px solid #ff3366; z-index: 100; width: 200px; box-shadow: 0 0 15px rgba(255, 51, 102, 0.2); }
+        #sensory-panel { position: absolute; bottom: 15px; right: 15px; background: rgba(0, 5, 10, 0.9); padding: 10px; border: 1px solid #00aaff; z-index: 100; width: 220px; }
+        #subtitle-container { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); background: rgba(0, 5, 10, 0.85); color: #fff; padding: 12px 25px; border: 1px solid #00ffcc; z-index: 200; font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 0 5px rgba(255,255,255,0.5); box-shadow: 0 0 15px rgba(0, 255, 204, 0.3); display: none; pointer-events: none; }
+        .header { font-size: 12px; font-weight: bold; border-bottom: 1px solid #00ffcc; margin-bottom: 10px; padding-bottom: 5px; color: #fff; letter-spacing: 1px; }
+        .lab-header { border-color: #ff3366; color: #ff3366; }
+        .sensory-header { border-color: #00aaff; color: #00aaff; font-size: 10px; }
+        .stat { font-size: 10px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .val { color: #fff; font-weight: bold; }
+        .circadian { color: #ff8800; font-size: 11px; margin-bottom: 10px; border: 1px solid #444; padding: 4px; text-align: center; }
+        .decision-box { margin-top: 10px; padding: 5px; border: 1px dashed #444; background: rgba(0,255,204,0.05); font-size: 10px; color: #fff; }
+        #decision-val { color: #00ffcc; font-weight: bold; text-transform: uppercase; }
+        .emotion-container { margin-top: 15px; border-top: 1px solid #333; padding-top: 10px; }
+        .emotion-label { font-size: 9px; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .chem-label { font-size: 8px; margin-top: 8px; margin-bottom: 3px; display: flex; justify-content: space-between; color: #aaa; }
+        #emotion-status { font-weight: bold; text-transform: uppercase; }
+        .bar-bg { width: 100%; height: 8px; background: #111; border-radius: 4px; overflow: hidden; border: 1px solid #333; }
+        #emotion-bar { width: 50%; height: 100%; background: linear-gradient(90deg, #ff3300, #ffcc00, #00ffcc, #00aaff); transition: width 0.5s ease; }
+        #dopamine-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #ff00ff, #8844ff); transition: width 0.4s ease; }
+        #adrenaline-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #ff8800, #ff3300); transition: width 0.4s ease; }
+        .drug-btn { background: transparent; border: 1px solid #ff3366; color: #ff3366; width: 100%; padding: 8px; cursor: pointer; margin-bottom: 8px; font-size: 10px; font-weight: bold; transition: 0.2s; }
+        .drug-btn:hover { background: #ff3366; color: #000; }
+        .active-substance { font-size: 9px; color: #ffcc00; margin-top: 10px; text-align: center; font-style: italic; }
+        .monitors { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; }
+        .monitor-row { display: flex; gap: 8px; }
+        .monitor-box { border: 1px solid #333; background: #000; position: relative; overflow: hidden; flex: 1; }
+        .box-small { height: 70px; }
+        .box-large { width: 100%; height: 50px; }
+        .monitor-label { position: absolute; top: 2px; left: 4px; font-size: 7px; color: #00ffcc; text-transform: uppercase; background: rgba(0,0,0,0.8); padding: 1px 3px; z-index: 10; }
+        canvas.minimonitor { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+        #btn { background: #00ffcc; border: none; color: #000; width: 100%; padding: 10px; cursor: pointer; margin-top: 15px; font-weight: bold; font-size: 11px; transition: 0.3s; }
+        input[type=range] { width: 100%; accent-color: #00ffcc; margin-top: 5px; cursor: pointer; height: 12px; }
+        label { font-size: 9px; display: block; margin-top: 8px; color: #00ffcc; }
+    </style>
+</head>
+<body>
+
+<div id="ui">
+    <div class="header">NEURAL CORE V26.9.15</div>
+    <div class="circadian" id="clockDisplay">TIME: 08:00 | VEGLIA</div>
+    <div class="stat">NEURONI: <span id="neuCount" class="val">0</span></div>
+    <div class="stat">SINAPSI: <span id="synCount" class="val">0</span></div>
+    <div class="stat">ATTIVITÀ: <span id="actVal" class="val">0%</span></div>
+    <div class="decision-box">FRONTAL DECISION: <span id="decision-val">IDLE</span></div>
+    <div class="emotion-container">
+        <div class="emotion-label">STATO EMOTIVO: <span id="emotion-status">CALMO</span></div>
+        <div class="bar-bg"><div id="emotion-bar"></div></div>
+        <div class="chem-label">DOPAMINA: <span id="dopa-val">0%</span></div>
+        <div class="bar-bg"><div id="dopamine-bar"></div></div>
+        <div class="chem-label">ADRENALINA: <span id="adre-val">0%</span></div>
+        <div class="bar-bg"><div id="adrenaline-bar"></div></div>
+    </div>
+    <label>GAIN SINAPTICO</label>
+    <input type="range" id="gainSlider" min="1" max="200" step="1" value="65">
+    <label>DENSITÀ NEURONALE</label>
+    <input type="range" id="neuronSlider" min="1000" max="60000" step="1000" value="12000">
+    <div class="monitors">
+        <div class="monitor-row">
+            <div class="monitor-box box-small"><span class="monitor-label">V1 Vision</span><canvas id="v-monitor" class="minimonitor"></canvas></div>
+            <div class="monitor-box box-small"><span class="monitor-label">M1 Cognitive</span><canvas id="t-monitor" class="minimonitor"></canvas></div>
+        </div>
+        <div class="monitor-row">
+            <div class="monitor-box box-small"><span class="monitor-label">F1 Consciousness (H-Map)</span><canvas id="f-monitor" class="minimonitor"></canvas></div>
+            <div class="monitor-box box-small" style="display: flex; align-items: center; justify-content: center; background: #050505;">
+                <div id="voice-indicator" style="width: 10px; height: 10px; border-radius: 50%; background: #222; transition: 0.2s; border: 1px solid #444;"></div>
+                <span style="font-size: 8px; margin-left: 6px;">VOICE ACTIVE</span>
+            </div>
+        </div>
+        <div class="monitor-box box-large"><span class="monitor-label">E1 EEG Flow</span><canvas id="e-monitor" class="minimonitor"></canvas></div>
+    </div>
+    <button id="btn">INIZIALIZZA CORE</button>
+</div>
+
+<div id="lab-panel">
+    <div class="header lab-header">CHEMICAL LAB</div>
+    <button class="drug-btn" onclick="applyDrug('CAFFEINA')">SOMMINISTRA CAFFEINA</button>
+    <button class="drug-btn" onclick="applyDrug('COCAINA')">SOMMINISTRA COCAINA</button>
+    <button class="drug-btn" onclick="applyDrug('ADRENALINA')">SOMMINISTRA ADRENALINA</button>
+    <button class="drug-btn" style="border-color: #555; color: #555;" onclick="applyDrug('RESET')">DETOX (RESET)</button>
+    <div class="active-substance" id="active-sub">SISTEMA PULITO</div>
+</div>
+
+<div id="sensory-panel">
+    <div class="header sensory-header">SENSORY EEG FLOW</div>
+    <div style="font-size: 7px; color: #00aaff; margin-bottom: 2px;">O1 OCCIPITAL (VISUAL)</div>
+    <div class="monitor-box" style="height: 35px; margin-bottom: 8px;"><canvas id="occ-eeg" class="minimonitor"></canvas></div>
+    <div style="font-size: 7px; color: #ffff00; margin-bottom: 2px;">T1 TEMPORAL (AUDIO)</div>
+    <div class="monitor-box" style="height: 35px;"><canvas id="tem-eeg" class="minimonitor"></canvas></div>
+</div>
+
+<div id="subtitle-container"></div>
+
+<canvas id="mainCanvas"></canvas>
+<video id="v-input" style="display:none;" autoplay playsinline></video>
+
+<script>
+// --- CONFIGURAZIONE CORE ---
+let MAX_NEURONS = 12000;
+const MAX_SYN_COUNT = 15000, V_REST = -65, V_THRESHOLD_BASE = -52, V_PEAK = 30;
+let circadianTime = 8.0, isSleeping = false, melatoninLevel = 0;
+let drugEffect = { dopa: 0, adre: 0, gain: 1.0, threshold: 0 }, drugTimer = 0;
+let pos, state, lobeType, isInhibitory, neuronCoords;
+const thoughtMap = new Float32Array(140 * 100), frontalMap = new Float32Array(140 * 100);
+
+// --- LOGICA DECISIONALE ---
+const PATTERNS = [
+    { name: "LINEARE", vec: [1, 1, 1, 1, 1], msg: "Struttura orizzontale rilevata" },
+    { name: "CENTRALE", vec: [0.05, 0.1, 1, 0.1, 0.05], msg: "Oggetto individuato al centro" },
+    { name: "LATERALE", vec: [1, 0.1, 0, 0.1, 1], msg: "Attività sui margini rilevata" }
+];
+let lastDecision = "Nessun Oggetto";
+
+// --- DATABASE LINGUISTICO ---
+const SCI_DB = ["Sincronizzazione talamo-corticale", "Potenziale d'azione in ascesa", "Rimodellamento plastico", "Inibizione GABAergica", "Omeostasi sinaptica"];
+const SENSORY_DB = {
+    visual: ["Ho percepito un'ombra", "Rilevato movimento nel campo visivo", "Variazione luminosa"],
+    audio: ["Ho sentito qualcosa", "Rumore anomalo captato", "Input acustico presente"]
+};
+
+let lastSpeakTime = 0, lastSensorySpeak = 0;
+const synth = window.speechSynthesis;
+
+const LOBES = [
+    { name: 'F', color: [0, 255, 204], center: [0, 150, 180], size: 200 }, 
+    { name: 'O', color: [0, 120, 255], center: [0, 50, -250], size: 180 }, 
+    { name: 'T', color: [255, 255, 0], center: [240, -30, 50], size: 150 }, 
+    { name: 'P', color: [255, 50, 80], center: [0, 260, 0], size: 190 }
+];
+
+let occEegBuffer = new Float32Array(110).fill(0), temEegBuffer = new Float32Array(110).fill(0);
+
+function speakText(text, isSensory = false) {
+    if (isSleeping && text.indexOf("Risveglio") === -1) return; // Non parlare se dorme, a meno che non sia il trigger di risveglio
+    if (!synth || Date.now() - lastSpeakTime < 3500) return;
+    
+    lastSpeakTime = Date.now();
+    const ind = document.getElementById('voice-indicator'); 
+    const sub = document.getElementById('subtitle-container');
+    const colorTheme = isSensory ? '#ff3366' : '#00ffcc';
+    
+    if(ind) ind.style.background = colorTheme;
+    
+    if(sub) {
+        sub.innerText = text;
+        sub.style.display = 'block';
+        sub.style.borderColor = colorTheme;
+        sub.style.boxShadow = `0 0 15px ${isSensory ? 'rgba(255, 51, 102, 0.3)' : 'rgba(0, 255, 204, 0.3)'}`;
+        sub.style.color = colorTheme;
+    }
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'it-IT'; utterance.pitch = 0.85; utterance.rate = 0.95;
+    utterance.onend = () => { 
+        if(ind) ind.style.background = '#222'; 
+        if(sub) sub.style.display = 'none';
+    };
+    utterance.onerror = () => { 
+        if(ind) ind.style.background = '#222'; 
+        if(sub) sub.style.display = 'none';
+    };
+    synth.speak(utterance);
+}
+
+function initNeurons(count) {
+    MAX_NEURONS = count;
+    pos = new Float32Array(MAX_NEURONS * 3); state = new Float32Array(MAX_NEURONS * 2); lobeType = new Uint8Array(MAX_NEURONS);
+    isInhibitory = new Uint8Array(MAX_NEURONS); neuronCoords = new Int16Array(MAX_NEURONS * 2);
+    for (let i = 0; i < MAX_NEURONS; i++) {
+        const lIdx = Math.floor(Math.random() * LOBES.length), lobe = LOBES[lIdx], r = Math.random() * lobe.size, t = Math.random() * Math.PI * 2, p = Math.random() * Math.PI;
+        pos[i*3] = (lobe.center[0] * ((lIdx===2 && Math.random()>0.5)?-1:1)) + r * Math.sin(p) * Math.cos(t);
+        pos[i*3+1] = lobe.center[1] + r * Math.sin(p) * Math.sin(t);
+        pos[i*3+2] = lobe.center[2] + r * Math.cos(p);
+        state[i*2] = V_REST; lobeType[i] = lIdx; isInhibitory[i] = Math.random() < 0.20;
+        neuronCoords[i*2] = Math.floor(Math.random() * 138); neuronCoords[i*2+1] = Math.floor(Math.random() * 98);
+    }
+    document.getElementById('neuCount').innerText = MAX_NEURONS.toLocaleString();
+}
+
+initNeurons(12000);
+const canvas = document.getElementById('mainCanvas'), ctx = canvas.getContext('2d', {alpha: false});
+const vMon = document.getElementById('v-monitor'), vCtx = vMon.getContext('2d'), tMon = document.getElementById('t-monitor'), tCtx = tMon.getContext('2d'), fMon = document.getElementById('f-monitor'), fCtx = fMon.getContext('2d'), eMon = document.getElementById('e-monitor'), eCtx = eMon.getContext('2d');
+const occEegCanvas = document.getElementById('occ-eeg'), occEegCtx = occEegCanvas.getContext('2d'), temEegCanvas = document.getElementById('tem-eeg'), temEegCtx = temEegCanvas.getContext('2d');
+const vInput = document.getElementById('v-input');
+
+let w, h, synapses = [], gain = 65.0, angle = 0, videoActive = false, audioActive = false, analyser, audioData, prevVisData = new Uint8Array(14000), eegBuffer = new Float32Array(200).fill(0);
+let frameCounter = 0;
+
+function applyDrug(type) {
+    const info = document.getElementById('active-sub'); drugTimer = 800;
+    switch(type) {
+        case 'CAFFEINA': drugEffect = { dopa: 15, adre: 25, gain: 1.4, threshold: 2 }; info.innerText = "CAFFEINA ATTIVA"; break;
+        case 'COCAINA': drugEffect = { dopa: 85, adre: 45, gain: 2.6, threshold: 6 }; info.innerText = "COCAINA ATTIVA"; break;
+        case 'ADRENALINA': drugEffect = { dopa: 5, adre: 95, gain: 1.9, threshold: 1 }; info.innerText = "ADRENALINA ATTIVA"; break;
+        case 'RESET': drugEffect = { dopa: 0, adre: 0, gain: 1.0, threshold: 0 }; drugTimer = 0; info.innerText = "SISTEMA PULITO"; break;
+    }
+}
+
+function updateEmotion(act) {
+    const dBar = document.getElementById('dopamine-bar'), aBar = document.getElementById('adrenaline-bar'), eBar = document.getElementById('emotion-bar'), status = document.getElementById('emotion-status');
+    let dopa = Math.min(100, (act * 6) + drugEffect.dopa), adre = Math.min(100, (act * 10) * (gain / 65) + drugEffect.adre);
+    if (drugTimer > 0) { drugTimer--; if (drugTimer <= 0) applyDrug('RESET'); }
+    let label = "CALMO", color = "#00ffcc";
+    if (isSleeping) { label = "DREAMING"; color = "#8844ff"; }
+    else if (adre > 75) { label = "IPER-ATTIVO"; color = "#ff3300"; }
+    else if (dopa > 65) { label = "EUFORICO"; color = "#ff00ff"; }
+    status.innerText = label; status.style.color = color; eBar.style.width = Math.min(100, act * 10) + "%"; eBar.style.background = color;
+    dBar.style.width = dopa + "%"; aBar.style.width = adre + "%";
+    document.getElementById('dopa-val').innerText = Math.floor(dopa) + "%"; document.getElementById('adre-val').innerText = Math.floor(adre) + "%";
+}
+
+function updateNeuralLogic() {
+    circadianTime = (circadianTime + 0.003) % 24;
+    isSleeping = (circadianTime > 23 || circadianTime < 7);
+    
+    if (isSleeping && (drugEffect.adre > 60 || drugEffect.dopa > 80)) {
+        circadianTime = 7.01; isSleeping = false;
+        speakText("Shock chimico rilevato: risveglio forzato.");
+    }
+
+    // NUOVA LOGICA: Risveglio per rumore durante il sonno
+    if (isSleeping && audioActive) {
+        analyser.getByteFrequencyData(audioData);
+        let maxVol = 0;
+        for(let j=0; j<128; j++) { if(audioData[j] > maxVol) maxVol = audioData[j]; }
+        if (maxVol > 165) { // Soglia di rumore rilevante
+            circadianTime = 7.01; isSleeping = false;
+            speakText("Risveglio acustico: rumore ambientale rilevato.");
+        }
+    }
+
+    melatoninLevel = isSleeping ? Math.min(1, melatoninLevel + 0.005) : Math.max(0, melatoninLevel - 0.005);
+    
+    if (frameCounter % 4 === 0) {
+        const clock = document.getElementById('clockDisplay'), hh = Math.floor(circadianTime).toString().padStart(2, '0'), mm = Math.floor((circadianTime % 1) * 60).toString().padStart(2, '0');
+        clock.innerText = `TIME: ${hh}:${mm} | ${isSleeping ? 'SONNO' : 'VEGLIA'}`;
+    }
+
+    let visData = null;
+    if (videoActive && !isSleeping && frameCounter % 2 === 0) { 
+        vCtx.drawImage(vInput, 0, 0, 140, 100); 
+        visData = vCtx.getImageData(0, 0, 140, 100).data; 
+    }
+    if (audioActive && !isSleeping) analyser.getByteFrequencyData(audioData);
+    
+    let activeCount = 0, visualTrigger = false, audioTrigger = false, frontalActive = 0, occActive = 0, temActive = 0;
+    const chemResistance = (drugEffect.gain - 1.0) * 8;
+    const currentThreshold = (isSleeping ? V_THRESHOLD_BASE - 5 : V_THRESHOLD_BASE) + (melatoninLevel * 8) - chemResistance + drugEffect.threshold;
+    const effectiveGain = gain * drugEffect.gain;
+    
+    let frontalActivityZones = new Float32Array(5).fill(0);
+
+    for (let i = 0; i < MAX_NEURONS; i++) {
+        if (state[i*2+1] > 0) { state[i*2+1]--; state[i*2] = V_REST; continue; }
+        let input = Math.random() * (1.5 + (drugEffect.gain - 1.0) * 12); 
+        if (!isSleeping) {
+            if (lobeType[i] === 1 && visData) {
+                const idx = (neuronCoords[i*2+1] * 140 + neuronCoords[i*2]) * 4;
+                const diff = Math.abs(visData[idx] - prevVisData[idx/4]);
+                if (diff > 50) { 
+                    input += diff * (effectiveGain / 11); 
+                    thoughtMap[idx/4] = Math.min(255, thoughtMap[idx/4] + 160);
+                    if (diff > 110) visualTrigger = true;
+                }
+                prevVisData[idx/4] = visData[idx];
+            }
+            if (lobeType[i] === 2 && audioActive) {
+                let vol = audioData[i % 128];
+                input += vol * (effectiveGain/30);
+                if (vol > 190) audioTrigger = true;
+            }
+        }
+        state[i*2] += (-(state[i*2] - V_REST) + input) / 5;
+        if (state[i*2] >= currentThreshold) {
+            state[i*2] = V_PEAK; state[i*2+1] = 6; activeCount++;
+            if (lobeType[i] === 0) { 
+                frontalActive++;
+                frontalMap[neuronCoords[i*2+1] * 140 + neuronCoords[i*2]] = 255; 
+                let zone = Math.floor((neuronCoords[i*2] / 140) * 5);
+                frontalActivityZones[zone]++;
+            }
+            if (lobeType[i] === 1) occActive++;
+            if (lobeType[i] === 2) temActive++;
+            const plasticityBoost = drugEffect.gain > 1.2 ? 0.93 : 0.96;
+            if (synapses.length < MAX_SYN_COUNT && Math.random() > plasticityBoost) {
+                synapses.push({ pre: i, post: Math.floor(Math.random() * MAX_NEURONS), life: 1.0, power: (isInhibitory[i] ? -30 : 25) * (effectiveGain/65), stable: Math.random()>0.92 });
+            }
+        }
+    }
+
+    occEegBuffer.copyWithin(0, 1); occEegBuffer[109] = (occActive / (MAX_NEURONS/4)) * 100;
+    temEegBuffer.copyWithin(0, 1); temEegBuffer[109] = (temActive / (MAX_NEURONS/4)) * 100;
+
+    if (!isSleeping && frameCounter % 45 === 0 && frontalActive > 30) {
+        let maxZ = Math.max(...frontalActivityZones), minZ = Math.min(...frontalActivityZones), contrast = (maxZ - minZ) / (maxZ + 1);
+        if (contrast > 0.35) {
+            let normalized = frontalActivityZones.map(v => v / (maxZ || 1));
+            let bestMatch = null, bestScore = 0;
+            PATTERNS.forEach(p => {
+                let score = 0; for(let j=0; j<5; j++) score += 1 - Math.abs(p.vec[j] - normalized[j]);
+                score /= 5; if (score > 0.85 && score > bestScore) { bestScore = score; bestMatch = p; }
+            });
+            if (bestMatch && bestMatch.name !== lastDecision) {
+                lastDecision = bestMatch.name;
+                document.getElementById('decision-val').innerText = lastDecision;
+                speakText(bestMatch.msg, true);
+            }
+        }
+    }
+
+    if (!isSleeping && frontalActive > 100) {
+        let now = Date.now();
+        if (now - lastSensorySpeak > 6000) {
+            if (visualTrigger) { speakText(SENSORY_DB.visual[Math.floor(Math.random()*3)], true); lastSensorySpeak = now; }
+            else if (audioTrigger) { speakText(SENSORY_DB.audio[Math.floor(Math.random()*3)], true); lastSensorySpeak = now; }
+            else if (Math.random() > 0.995) { speakText(SCI_DB[Math.floor(Math.random()*SCI_DB.length)]); }
+        }
+    }
+
+    const act = (activeCount / MAX_NEURONS) * 100; 
+    updateEmotion(act);
+    eegBuffer.copyWithin(0, 1); eegBuffer[199] = act;
+    if (frameCounter % 4 === 0) {
+        document.getElementById('actVal').innerText = act.toFixed(1) + "%"; 
+        document.getElementById('synCount').innerText = synapses.length;
+    }
+}
+
+function render() {
+    frameCounter++; ctx.fillStyle = "#000103"; ctx.fillRect(0, 0, w, h); 
+    updateNeuralLogic();
+    if (frameCounter % 3 === 0) {
+        let tImg = tCtx.createImageData(140, 100), fImg = fCtx.createImageData(140, 100);
+        for (let i = 0; i < 14000; i++) {
+            thoughtMap[i] *= 0.85; tImg.data[i*4+1] = thoughtMap[i]; tImg.data[i*4+3] = 255;
+            frontalMap[i] *= 0.92; let consciousnessVal = Math.min(255, frontalMap[i] + (Math.random() * 5));
+            const rMin = Math.max(0, (consciousnessVal - 110) * 3.5), gMin = Math.max(0, 255 - Math.abs(consciousnessVal - 150) * 2.5), bMin = Math.max(0, 180 - consciousnessVal * 1.2);
+            fImg.data[i*4] = rMin; fImg.data[i*4+1] = gMin; fImg.data[i*4+2] = bMin; fImg.data[i*4+3] = 255;
+        }
+        tCtx.putImageData(tImg, 0, 0); fCtx.putImageData(fImg, 0, 0);
+        eCtx.fillStyle = "#000"; eCtx.fillRect(0,0,400,80); eCtx.strokeStyle = isSleeping ? "#8844ff" : "#00ffcc"; eCtx.beginPath();
+        for(let i = 0; i < 200; i++) eCtx.lineTo((i / 200) * 400, 75 - (eegBuffer[i] * 5));
+        eCtx.stroke();
+        [occEegCtx, temEegCtx].forEach((c, idx) => {
+            c.fillStyle = "#000"; c.fillRect(0, 0, 220, 35); c.strokeStyle = idx === 0 ? "#00aaff" : "#ffff00";
+            c.beginPath(); let buf = idx === 0 ? occEegBuffer : temEegBuffer;
+            for(let i = 0; i < 110; i++) c.lineTo((i / 110) * 220, 32 - (buf[i] * 2.5));
+            c.stroke();
+        });
+    }
+    angle += 0.002 * drugEffect.gain; const cA = Math.cos(angle), sA = Math.sin(angle);
+    ctx.beginPath(); ctx.lineWidth = 0.5; ctx.strokeStyle = isSleeping ? "rgba(136, 68, 255, 0.15)" : "rgba(0, 255, 204, 0.15)";
+    for (let i = synapses.length - 1; i >= 0; i--) {
+        const s = synapses[i]; if (state[s.pre*2] > 20) { state[s.post*2] += s.power; s.life = 1.1; }
+        s.life -= (s.stable ? 0.001 : 0.08);
+        if (s.life > 0) {
+            const z1 = pos[s.pre*3]*sA + pos[s.pre*3+2]*cA, sc1 = 900/(z1+900), x1 = (pos[s.pre*3]*cA - pos[s.pre*3+2]*sA)*sc1 + w/2, y1 = pos[s.pre*3+1]*sc1 + h/2;
+            const z2 = pos[s.post*3]*sA + pos[s.post*3+2]*cA, sc2 = 900/(z2+900), x2 = (pos[s.post*3]*cA - pos[s.post*3+2]*sA)*sc2 + w/2, y2 = pos[s.post*3+1]*sc2 + h/2;
+            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+        } else synapses.splice(i, 1);
+    }
+    ctx.stroke();
+    for (let i = 0; i < MAX_NEURONS; i += 1) {
+        const f = state[i*2] > 20; if (!f && i % 2 !== 0) continue; 
+        const z = pos[i*3]*sA + pos[i*3+2]*cA; if (z < -800) continue; 
+        const sc = 900 / (z + 900);
+        ctx.fillStyle = f ? "#fff" : `rgb(${LOBES[lobeType[i]].color.join(',')})`; 
+        ctx.globalAlpha = f ? 1.0 : (isSleeping ? 0.08 : 0.15);
+        ctx.fillRect((pos[i*3]*cA - pos[i*3+2]*sA)*sc + w/2, pos[i*3+1]*sc + h/2, f?2:1, f?2:1);
+    }
+    requestAnimationFrame(render);
+}
+
+document.getElementById('gainSlider').oninput = (e) => { gain = parseFloat(e.target.value); };
+document.getElementById('neuronSlider').onchange = (e) => { synapses = []; initNeurons(parseInt(e.target.value)); };
+function resize() { 
+    w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; 
+    eMon.width = 400; eMon.height = 80; vMon.width = 140; vMon.height = 100; 
+    tMon.width = 140; tMon.height = 100; fMon.width = 140; fMon.height = 100; 
+    occEegCanvas.width = 220; occEegCanvas.height = 35; temEegCanvas.width = 220; temEegCanvas.height = 35;
+}
+window.onresize = resize; resize();
+
+document.getElementById('btn').onclick = async () => {
+    try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); 
+        vInput.srcObject = s; videoActive = true;
+        const ac = new (window.AudioContext || window.webkitAudioContext)(); 
+        const src = ac.createMediaStreamSource(s); analyser = ac.createAnalyser(); 
+        analyser.fftSize = 256; src.connect(analyser); audioData = new Uint8Array(128); audioActive = true;
+        document.getElementById('btn').style.display = 'none';
+        speakText("Sistema neural inizializzato correttamente.");
+    } catch(e) { alert("Accesso negato."); videoActive = false; audioActive = false; document.getElementById('btn').style.display = 'none'; }
+};
+render();
+</script>
+</body>
+</html>
